@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Personnel Counter</title>
+<style>
+  body { font-family: sans-serif; background:#2f4f4f; color:#fff; padding:10px; }
+  h1 { text-align:center; margin-bottom:20px; }
+  .input-group { margin-bottom:10px; }
+  input { padding:8px; margin-right:5px; font-size:16px; }
+  button { padding:8px 12px; margin:2px; font-size:16px; cursor:pointer; }
+  .training { padding:15px; margin:8px 0; background:#556b2f; border-radius:10px; }
+  .completed { background:#000080 !important; }
+  .training b { display:block; font-size:18px; }
+  .stats { margin-top:5px; font-size:14px; }
+  .controls { margin-top:5px; }
+  label { font-size:14px; margin-left:5px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<h1>Personnel Counter</h1>
+
+<div class="input-group">
+  <input id="name" placeholder="훈련명">
+  <input id="date" placeholder="날짜">
+  <input id="target" type="number" placeholder="대상인원">
+  <button onclick="addTraining()">추가</button>
+</div>
+
+<div id="list"></div>
+
+<script>
+let trainings = JSON.parse(localStorage.getItem('trainings') || '[]');
+
+function saveData(){ 
+  localStorage.setItem('trainings', JSON.stringify(trainings)); 
+}
+
+function addTraining() {
+  const name = document.getElementById('name').value.trim();
+  const date = document.getElementById('date').value.trim();
+  const target = parseInt(document.getElementById('target').value);
+  if(!name || !date || !target) return alert("모든 항목을 입력해주세요.");
+
+  trainings.push({name, date, target, attend:0, complete:false});
+  saveData();
+  renderList();
+
+  document.getElementById('name').value='';
+  document.getElementById('date').value='';
+  document.getElementById('target').value='';
+}
+
+function renderList() {
+  const listDiv = document.getElementById('list');
+  listDiv.innerHTML = '';
+  trainings.forEach((t,i)=>{
+    const div = document.createElement('div');
+    div.className = 'training' + (t.complete ? ' completed':'');
+    div.innerHTML = `
+      <b>${t.name}</b> ${t.date}<br>
+      대상: ${t.target}명<br>
+      참석: ${t.attend}명 | 참석률: ${t.target>0 ? Math.round(t.attend/t.target*100)+'%' : '0%'}
+      <div class="controls">
+        <button onclick="plus(${i})" ${t.complete?'disabled':''}>+</button>
+        <button onclick="minus(${i})" ${t.complete?'disabled':''}>-</button>
+        <button onclick="edit(${i})" ${t.complete?'disabled':''}>편집</button>
+        <button onclick="del(${i})" ${t.complete?'disabled':''}>삭제</button>
+        <label><input type="checkbox" onclick="toggleComplete(${i},this)" ${t.complete?'checked':''}> 집계완료</label>
+      </div>
+    `;
+    listDiv.appendChild(div);
+  });
+}
+
+function plus(i){ 
+  trainings[i].attend++; 
+  saveData(); 
+  renderList(); 
+}
+function minus(i){ 
+  if(trainings[i].attend>0) trainings[i].attend--; 
+  saveData(); 
+  renderList(); 
+}
+function del(i){ 
+  if(confirm("정말 삭제하시겠습니까?")){
+    trainings.splice(i,1); 
+    saveData(); 
+    renderList(); 
+  }
+}
+function toggleComplete(i,chk){ 
+  trainings[i].complete = chk.checked; 
+  saveData(); 
+  renderList(); 
+}
+function edit(i){
+  const t = trainings[i];
+  const name = prompt("훈련명 수정", t.name);
+  if(name!==null && name.trim()!=='') t.name=name.trim();
+  const date = prompt("날짜 수정", t.date);
+  if(date!==null && date.trim()!=='') t.date=date.trim();
+  const target = prompt("대상인원 수정", t.target);
+  if(target!==null && !isNaN(parseInt(target)) && parseInt(target)>0) t.target=parseInt(target);
+  saveData(); 
+  renderList();
+}
+
+// 초기 렌더
+renderList();
+</script>
+
+</body>
+</html>
